@@ -26,6 +26,10 @@ from launch_ros.descriptions import ComposableNode
 
 MODEL_INPUT_SIZE = 640  # RT-DETR models expect 640x640 encoded image size
 MODEL_NUM_CHANNELS = 3  # RT-DETR models expect 3 image channels
+IMAGE_POOL_BLOCK_SIZE = MODEL_INPUT_SIZE * MODEL_INPUT_SIZE * 4
+TENSOR_POOL_BLOCK_SIZE = MODEL_INPUT_SIZE * MODEL_INPUT_SIZE * MODEL_NUM_CHANNELS * 4
+TRT_OUTPUT_POOL_BLOCK_SIZE = 4 * 1024 * 1024
+LOW_VRAM_POOL_NUM_BLOCKS = 4
 
 
 class IsaacROSRtDetrLaunchFragment(IsaacROSLaunchFragment):
@@ -58,7 +62,9 @@ class IsaacROSRtDetrLaunchFragment(IsaacROSLaunchFragment):
                     'output_height': MODEL_INPUT_SIZE,
                     'keep_aspect_ratio': True,
                     'encoding_desired': 'rgb8',
-                    'disable_padding': True
+                    'disable_padding': True,
+                    'memory_pool_block_size': IMAGE_POOL_BLOCK_SIZE,
+                    'memory_pool_num_blocks': LOW_VRAM_POOL_NUM_BLOCKS
                 }],
                 remappings=[
                     ('image', 'image_rect'),
@@ -72,7 +78,9 @@ class IsaacROSRtDetrLaunchFragment(IsaacROSLaunchFragment):
                 parameters=[{
                     'output_image_width': MODEL_INPUT_SIZE,
                     'output_image_height': MODEL_INPUT_SIZE,
-                    'padding_type': 'BOTTOM_RIGHT'
+                    'padding_type': 'BOTTOM_RIGHT',
+                    'memory_pool_block_size': IMAGE_POOL_BLOCK_SIZE,
+                    'memory_pool_num_blocks': LOW_VRAM_POOL_NUM_BLOCKS
                 }],
                 remappings=[(
                     'image', 'resize/image'
@@ -85,7 +93,9 @@ class IsaacROSRtDetrLaunchFragment(IsaacROSLaunchFragment):
                 parameters=[{
                         'encoding_desired': 'rgb8',
                         'image_width': MODEL_INPUT_SIZE,
-                        'image_height': MODEL_INPUT_SIZE
+                        'image_height': MODEL_INPUT_SIZE,
+                        'memory_pool_block_size': IMAGE_POOL_BLOCK_SIZE,
+                        'memory_pool_num_blocks': LOW_VRAM_POOL_NUM_BLOCKS
                 }],
                 remappings=[
                     ('image_raw', 'padded_image'),
@@ -98,6 +108,8 @@ class IsaacROSRtDetrLaunchFragment(IsaacROSLaunchFragment):
                 parameters=[{
                     'scale': False,
                     'tensor_name': 'image',
+                    'memory_pool_block_size': TENSOR_POOL_BLOCK_SIZE,
+                    'memory_pool_num_blocks': LOW_VRAM_POOL_NUM_BLOCKS
                 }],
                 remappings=[
                     ('image', 'image_rgb'),
@@ -109,7 +121,9 @@ class IsaacROSRtDetrLaunchFragment(IsaacROSLaunchFragment):
                 package='isaac_ros_tensor_proc',
                 plugin='nvidia::isaac_ros::dnn_inference::InterleavedToPlanarNode',
                 parameters=[{
-                    'input_tensor_shape': [MODEL_INPUT_SIZE, MODEL_INPUT_SIZE, MODEL_NUM_CHANNELS]
+                    'input_tensor_shape': [MODEL_INPUT_SIZE, MODEL_INPUT_SIZE, MODEL_NUM_CHANNELS],
+                    'memory_pool_block_size': TENSOR_POOL_BLOCK_SIZE,
+                    'memory_pool_num_blocks': LOW_VRAM_POOL_NUM_BLOCKS
                 }],
                 remappings=[
                     ('interleaved_tensor', 'normalized_tensor')
@@ -123,7 +137,9 @@ class IsaacROSRtDetrLaunchFragment(IsaacROSLaunchFragment):
                     'output_tensor_name': 'input_tensor',
                     'input_tensor_shape': [MODEL_NUM_CHANNELS, MODEL_INPUT_SIZE, MODEL_INPUT_SIZE],
                     'output_tensor_shape': [
-                        1, MODEL_NUM_CHANNELS, MODEL_INPUT_SIZE, MODEL_INPUT_SIZE]
+                        1, MODEL_NUM_CHANNELS, MODEL_INPUT_SIZE, MODEL_INPUT_SIZE],
+                    'memory_pool_block_size': TENSOR_POOL_BLOCK_SIZE,
+                    'memory_pool_num_blocks': LOW_VRAM_POOL_NUM_BLOCKS
                 }],
                 remappings=[
                     ('tensor', 'planar_tensor')
@@ -136,6 +152,8 @@ class IsaacROSRtDetrLaunchFragment(IsaacROSLaunchFragment):
                 parameters=[{
                     'image_width': interface_specs['camera_resolution']['width'],
                     'image_height': interface_specs['camera_resolution']['height'],
+                    'memory_pool_block_size': TENSOR_POOL_BLOCK_SIZE,
+                    'memory_pool_num_blocks': LOW_VRAM_POOL_NUM_BLOCKS
                 }],
                 remappings=[
                     ('encoded_tensor', 'reshaped_tensor')
@@ -153,7 +171,9 @@ class IsaacROSRtDetrLaunchFragment(IsaacROSLaunchFragment):
                     'input_tensor_names': input_tensor_names,
                     'input_binding_names': input_binding_names,
                     'verbose': verbose,
-                    'force_engine_update': force_engine_update
+                    'force_engine_update': force_engine_update,
+                    'memory_pool_block_size': TRT_OUTPUT_POOL_BLOCK_SIZE,
+                    'memory_pool_num_blocks': LOW_VRAM_POOL_NUM_BLOCKS
                 }]
             ),
             'rtdetr_decoder_node': ComposableNode(
