@@ -16,7 +16,9 @@
 # SPDX-License-Identifier: Apache-2.0
 
 import os
+from pathlib import Path
 
+from ament_index_python.packages import get_package_prefix
 import launch
 from launch.actions import DeclareLaunchArgument
 from launch.substitutions import LaunchConfiguration
@@ -35,8 +37,23 @@ SIM_IMAGE_HEIGHT = 1200
 
 SIM_TO_RT_DETR_RATIO = SIM_IMAGE_WIDTH / RT_DETR_MODEL_INPUT_SIZE
 
-ISAAC_ROS_ASSETS_PATH = os.path.join(os.environ['ISAAC_ROS_WS'], 'isaac_ros_assets')
-ISAAC_ROS_MODELS_PATH = os.path.join(ISAAC_ROS_ASSETS_PATH, 'models')
+
+def get_isaac_ros_assets_path():
+    try:
+        package_prefix = Path(get_package_prefix('isaac_ros_tutorials')).resolve()
+    except Exception:
+        return os.path.join(os.environ['ISAAC_ROS_WS'], 'isaac_ros_assets')
+    if package_prefix.name == 'install':
+        workspace_root = package_prefix.parent
+    elif package_prefix.parent.name == 'install':
+        workspace_root = package_prefix.parent.parent
+    else:
+        workspace_root = package_prefix
+    return str(workspace_root / 'src' / 'isaac' / 'isaac_ros_assets')
+
+
+ASSETS_PATH = get_isaac_ros_assets_path()
+ISAAC_ROS_MODELS_PATH = os.path.join(ASSETS_PATH, 'models')
 SYNTHETICA_DETR_MODELS_PATH = os.path.join(ISAAC_ROS_MODELS_PATH, 'synthetica_detr')
 RTDETR_ENGINE_PATH = os.path.join(SYNTHETICA_DETR_MODELS_PATH, 'sdetr_grasp.plan')
 

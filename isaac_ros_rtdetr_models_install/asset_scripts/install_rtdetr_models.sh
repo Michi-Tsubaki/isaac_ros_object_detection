@@ -25,8 +25,23 @@ fi
 if [ -z "$ISAAC_ROS_WS" ] && [ -n "$ISAAC_ROS_ASSET_MODEL_PATH" ]; then
   ISAAC_ROS_WS="$(readlink -f $(dirname ${ISAAC_ROS_ASSET_MODEL_PATH})/../../..)"
 fi
+
+get_isaac_ros_assets_path() {
+  if command -v ros2 > /dev/null 2>&1 && ros2 pkg prefix isaac_ros_tutorials > /dev/null 2>&1; then
+    package_prefix="$(ros2 pkg prefix isaac_ros_tutorials)"
+    if [ "$(basename "${package_prefix}")" = "install" ]; then
+      workspace_root="$(dirname "${package_prefix}")"
+    else
+      workspace_root="$(dirname "$(dirname "${package_prefix}")")"
+    fi
+    readlink -f "${workspace_root}/src/isaac/isaac_ros_assets"
+    return
+  fi
+  readlink -f "${ISAAC_ROS_WS}/isaac_ros_assets"
+}
+
 ASSET_NAME="synthetica_detr"
-MODELS_DIR="${ISAAC_ROS_WS}/isaac_ros_assets/models/${ASSET_NAME}"
+MODELS_DIR="$(get_isaac_ros_assets_path)/models/${ASSET_NAME}"
 EULA_URL="https://catalog.ngc.nvidia.com/orgs/nvidia/teams/isaac/models/synthetica_detr"
 ASSET_DIR="${MODELS_DIR}"
 ASSET_INSTALL_PATHS="${ASSET_DIR}/sdetr_grasp.plan"
